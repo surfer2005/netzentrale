@@ -54,8 +54,8 @@ Werden im **macOS-Schlüsselbund** gespeichert (Eintrag „Netzentrale“), nie 
 Beim Verbinden liegt das Passwort 30 s in der Zwischenablage (⌘V), RustDesk bekommt es direkt übergeben.
 
 ## Darstellung
-Ansicht → Darstellung: **Hell** (Vorgabe), **Dunkel** oder **Wie das System**. In der Vorgabe bleibt die Netzentrale hell,
-auch wenn der Rechner in den Nachtmodus (dunkles Erscheinungsbild) wechselt.
+Unten in der Seitenleiste: **Hell** (Sonne) · **Automatisch** (Bildschirm, Vorgabe — folgt dem Nachtmodus des Rechners) ·
+**Dunkel** (Mond). Gemerkt je Benutzer.
 
 ## Benötigte Clients (kostenlos)
 - TigerVNC Viewer: tigervnc.org (Standard für VNC)

@@ -167,7 +167,7 @@ class ScanPage(QWidget):
             local = next((i for i in net.interfaces() if not i["vpn"] and not i.get("virtual")), None)
             where = f" – nur lokales Netz {local['network']} ({local['label']})" if local else ""
             self.vpn_banner.setText(f"🔓 <b>Kein VPN verbunden</b>{where}")
-            self.vpn_banner.setStyleSheet("padding:6px 10px; border-radius:6px; background:#eceff3; color:#333;")
+            self._banner_art("ohne")
             return
         rows = []
         for v in vpns:
@@ -181,7 +181,14 @@ class ScanPage(QWidget):
                 line += "<br>&nbsp;&nbsp;&nbsp;&nbsp;Über dieses VPN erreichbar: " + ", ".join(v["networks"])
             rows.append(line)
         self.vpn_banner.setText("<br>".join(rows))
-        self.vpn_banner.setStyleSheet("padding:6px 10px; border-radius:6px; background:#e3f1e6; color:#1d4d2a;")
+        self._banner_art("vpn")
+
+    def _banner_art(self, art: str):
+        """Farbe des VPN-Hinweises kommt aus der Darstellung (hell/dunkel), nicht aus festen Werten."""
+        self.vpn_banner.setObjectName("banner")
+        self.vpn_banner.setProperty("art", art)
+        self.vpn_banner.style().unpolish(self.vpn_banner)
+        self.vpn_banner.style().polish(self.vpn_banner)
 
     def _choice_selected(self, idx: int):
         cidr = self.net_choice.itemData(idx)

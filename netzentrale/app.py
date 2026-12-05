@@ -5,10 +5,10 @@ import sys
 from pathlib import Path
 
 from PySide6.QtCore import QSettings, QSize, Qt
-from PySide6.QtGui import QAction, QActionGroup, QIcon, QKeySequence
+from PySide6.QtGui import QAction, QIcon, QKeySequence
 from PySide6.QtWidgets import (
     QApplication, QFileDialog, QHBoxLayout, QListWidget, QListWidgetItem, QMainWindow,
-    QMessageBox, QStackedWidget, QStatusBar, QWidget,
+    QMessageBox, QStackedWidget, QStatusBar, QToolButton, QVBoxLayout, QWidget,
 )
 
 from . import APP_NAME, __version__, darstellung, launch
@@ -25,12 +25,7 @@ from .ui_support import SupportPage
 from .ui_tools import (InfoPage, LookupPage, NetstatPage, PingPage, SpeedtestPage, TraceroutePage,
                        WhoisPage)
 
-STYLE = """
-QListWidget#nav { border: none; background: palette(window); font-size: 13px; padding-top: 6px; }
-QListWidget#nav::item { padding: 4px 12px; border-radius: 6px; margin: 1px 6px; }
-QListWidget#nav::item:selected { background: #1f3f7a; color: white; }
-QTreeWidget, QTableWidget { font-size: 13px; }
-"""
+STYLE = ""   # Farben und Formen stehen in darstellung.py (hell/dunkel)
 
 
 class MainWindow(QMainWindow):
@@ -43,7 +38,6 @@ class MainWindow(QMainWindow):
 
         self.nav = QListWidget()
         self.nav.setObjectName("nav")
-        self.nav.setFixedWidth(170)
         self.stack = QStackedWidget()
 
         self.devices = DevicesPage(self.store)
@@ -97,13 +91,48 @@ class MainWindow(QMainWindow):
         self._add("Wake-on-LAN", self.wol)
         self._add("Subnetz-Rechner", self.subnet)
         self.nav.currentRowChanged.connect(self._nav_changed)
-        self.nav.setFixedWidth(180)
+
+        # Seitenleiste: Navigation, unten die Darstellung Hell · Automatisch · Dunkel (wie in der KAI-KI-App)
+        leiste = QWidget()
+        leiste.setObjectName("seitenleiste")
+        leiste.setAttribute(Qt.WA_StyledBackground, True)
+        leiste.setFixedWidth(180)
+        lv = QVBoxLayout(leiste)
+        lv.setContentsMargins(0, 0, 0, 10)
+        lv.setSpacing(6)
+        lv.addWidget(self.nav, 1)
+        self.modusleiste = QWidget()
+        self.modusleiste.setObjectName("modusleiste")
+        self.modusleiste.setAttribute(Qt.WA_StyledBackground, True)
+        ml = QHBoxLayout(self.modusleiste)
+        ml.setContentsMargins(3, 3, 3, 3)
+        ml.setSpacing(2)
+        self.modus_knoepfe = {}
+        for m in darstellung.MODI:
+            b = QToolButton()
+            b.setProperty("modus", m)
+            b.setToolTip(darstellung.NAME[m])
+            b.setFixedSize(32, 22)
+            b.setIconSize(QSize(15, 15))
+            b.setCursor(Qt.PointingHandCursor)
+            b.clicked.connect(lambda _=False, m=m: self._darstellung(m))
+            ml.addWidget(b)
+            self.modus_knoepfe[m] = b
+        zeile = QHBoxLayout()
+        zeile.setContentsMargins(10, 0, 0, 0)
+        zeile.addWidget(self.modusleiste)
+        zeile.addStretch()
+        lv.addLayout(zeile)
+        d = getattr(QApplication.instance(), "_darstellung", None)
+        if d:
+            d.geaendert.append(self._modus_knoepfe_auffrischen)
+        self._modus_knoepfe_auffrischen()
 
         central = QWidget()
         h = QHBoxLayout(central)
         h.setContentsMargins(0, 0, 0, 0)
         h.setSpacing(0)
-        h.addWidget(self.nav)
+        h.addWidget(leiste)
         h.addWidget(self.stack, 1)
         self.setCentralWidget(central)
         self.setStatusBar(QStatusBar())
@@ -205,17 +234,6 @@ class MainWindow(QMainWindow):
         a = QAction("Aus CSV/Excel-Liste importieren …", self)
         a.triggered.connect(self._import_csv)
         m.addAction(a)
-        v = self.menuBar().addMenu("Ansicht")
-        dm = v.addMenu("Darstellung")
-        gruppe = QActionGroup(self)
-        gruppe.setExclusive(True)
-        aktuell = self.settings.value(darstellung.SCHLUESSEL, darstellung.VORGABE)
-        for key, label in darstellung.MODI.items():
-            a = QAction(label, self, checkable=True)
-            a.setChecked(key == aktuell)
-            a.triggered.connect(lambda _=False, k=key: self._darstellung(k))
-            gruppe.addAction(a)
-            dm.addAction(a)
         h = self.menuBar().addMenu("Hilfe")
         a = QAction(f"Über {APP_NAME}", self)
         a.triggered.connect(lambda: QMessageBox.about(
@@ -227,6 +245,15 @@ class MainWindow(QMainWindow):
         d = getattr(QApplication.instance(), "_darstellung", None)
         if d:
             d.anwenden(modus)
+
+    def _modus_knoepfe_auffrischen(self):
+        d = getattr(QApplication.instance(), "_darstellung", None)
+        modus = d.modus if d else darstellung.VORGABE
+        for m, b in self.modus_knoepfe.items():
+            b.setProperty("an", m == modus)
+            b.setIcon(darstellung.symbol(m, d.farbe("text" if m == modus else "leise") if d else "#5A6472"))
+            b.style().unpolish(b)
+            b.style().polish(b)
 
     def _export(self):
         path, _ = QFileDialog.getSaveFileName(self, "Geräteliste exportieren", "geraete.json", "JSON (*.json)")
@@ -355,7 +382,7 @@ def main():
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
     app.setApplicationVersion(__version__)
-    # Hell/Dunkel bestimmt die Netzentrale selbst (Vorgabe Hell) — der Nachtmodus des Rechners warf sie sonst um
+    # Hell · Automatisch · Dunkel zeichnet die Netzentrale selbst (darstellung.py) — der Nachtmodus des Rechners warf sie sonst um
     modus = QSettings("Peter Bode", APP_NAME).value(darstellung.SCHLUESSEL, darstellung.VORGABE)
     app._darstellung = darstellung.Darstellung(app, STYLE, modus)
     icon = QIcon(str(Path(__file__).with_name("icon.png")))
