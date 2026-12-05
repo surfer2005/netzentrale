@@ -5,13 +5,13 @@ import sys
 from pathlib import Path
 
 from PySide6.QtCore import QSettings, QSize, Qt
-from PySide6.QtGui import QAction, QIcon, QKeySequence
+from PySide6.QtGui import QAction, QActionGroup, QIcon, QKeySequence
 from PySide6.QtWidgets import (
     QApplication, QFileDialog, QHBoxLayout, QListWidget, QListWidgetItem, QMainWindow,
     QMessageBox, QStackedWidget, QStatusBar, QWidget,
 )
 
-from . import APP_NAME, __version__, launch
+from . import APP_NAME, __version__, darstellung, launch
 from .storage import DeviceStore
 from .ui_dali import DaliPage
 from .ui_devices import DevicesPage
@@ -205,11 +205,28 @@ class MainWindow(QMainWindow):
         a = QAction("Aus CSV/Excel-Liste importieren …", self)
         a.triggered.connect(self._import_csv)
         m.addAction(a)
+        v = self.menuBar().addMenu("Ansicht")
+        dm = v.addMenu("Darstellung")
+        gruppe = QActionGroup(self)
+        gruppe.setExclusive(True)
+        aktuell = self.settings.value(darstellung.SCHLUESSEL, darstellung.VORGABE)
+        for key, label in darstellung.MODI.items():
+            a = QAction(label, self, checkable=True)
+            a.setChecked(key == aktuell)
+            a.triggered.connect(lambda _=False, k=key: self._darstellung(k))
+            gruppe.addAction(a)
+            dm.addAction(a)
         h = self.menuBar().addMenu("Hilfe")
         a = QAction(f"Über {APP_NAME}", self)
         a.triggered.connect(lambda: QMessageBox.about(
             self, APP_NAME, f"<b>{APP_NAME}</b> {__version__}<br>Fernzugriff und Netzwerk-Werkzeuge."))
         h.addAction(a)
+
+    def _darstellung(self, modus: str):
+        self.settings.setValue(darstellung.SCHLUESSEL, modus)
+        d = getattr(QApplication.instance(), "_darstellung", None)
+        if d:
+            d.anwenden(modus)
 
     def _export(self):
         path, _ = QFileDialog.getSaveFileName(self, "Geräteliste exportieren", "geraete.json", "JSON (*.json)")
@@ -338,7 +355,9 @@ def main():
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
     app.setApplicationVersion(__version__)
-    app.setStyleSheet(STYLE)
+    # Hell/Dunkel bestimmt die Netzentrale selbst (Vorgabe Hell) — der Nachtmodus des Rechners warf sie sonst um
+    modus = QSettings("Peter Bode", APP_NAME).value(darstellung.SCHLUESSEL, darstellung.VORGABE)
+    app._darstellung = darstellung.Darstellung(app, STYLE, modus)
     icon = QIcon(str(Path(__file__).with_name("icon.png")))
     if not icon.isNull():
         app.setWindowIcon(icon)

@@ -53,6 +53,10 @@ Der DALI-Code (`netzentrale/dali/`) ist derselbe wie in der eigenständigen App 
 Werden im **macOS-Schlüsselbund** gespeichert (Eintrag „Netzentrale“), nie in der Geräteliste oder im Export.
 Beim Verbinden liegt das Passwort 30 s in der Zwischenablage (⌘V), RustDesk bekommt es direkt übergeben.
 
+## Darstellung
+Ansicht → Darstellung: **Hell** (Vorgabe), **Dunkel** oder **Wie das System**. In der Vorgabe bleibt die Netzentrale hell,
+auch wenn der Rechner in den Nachtmodus (dunkles Erscheinungsbild) wechselt.
+
 ## Benötigte Clients (kostenlos)
 - TigerVNC Viewer: tigervnc.org (Standard für VNC)
 - RealVNC Viewer (optional): realvnc.com
